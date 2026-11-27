@@ -144,7 +144,8 @@ class TestWhatComesBack:
         ends = [math.degrees(math.atan2(ys[i] - CY, xs[i] - CX)) for i in (0, -1)]
         assert sorted(ends) == pytest.approx([40, 120], abs=3)
 
-    def test_a_macrophage_arc_fills_and_reads_about_the_catheter(self):
+    @pytest.mark.parametrize('kind', ['calcium', 'lipid', 'macrophage'])
+    def test_an_open_arc_fills_and_reads_about_the_catheter(self, kind):
         # A lumen far off the image centre, so the two centres give different wedges.
         cx, cy = CENTRE[0] + 30, CENTRE[1]
         frame_data = FrameData(centroid=(cx, cy))
@@ -155,22 +156,22 @@ class TestWhatComesBack:
             [float(cx + (LUMEN_R + 10) * math.cos(a)) for a in angles],
             [float(cy + (LUMEN_R + 10) * math.sin(a)) for a in angles],
         )
-        frame_data.contours['macrophage'] = _open(arc)
+        frame_data.contours[kind] = _open(arc)
         first, read, second = _round_trip(frame_data)
 
         def about_centre(xs, ys):
             return np.degrees(np.arctan2(np.asarray(ys) - CENTRE[1], np.asarray(xs) - CENTRE[0])) % 360
 
-        rows, cols = np.nonzero(first == LABELS['macrophage'])
+        rows, cols = np.nonzero(first == LABELS[kind])
         drawn = sorted(about_centre(arc[0], arc[1])[[0, -1]])
         filled = about_centre(cols, rows)
         assert filled.min() >= drawn[0] - 2 and filled.max() <= drawn[1] + 2  # wedge bounded by catheter rays
 
-        macrophage = read.contour('macrophage')
-        assert macrophage.closed == [False]
-        xs, ys = macrophage.contours[0]
+        arc_read = read.contour(kind)
+        assert arc_read.closed == [False]
+        xs, ys = arc_read.contours[0]
         assert sorted(about_centre(xs, ys)[[0, -1]]) == pytest.approx(drawn, abs=3)
-        assert _iou(first, second, LABELS['macrophage']) >= MIN_IOU
+        assert _iou(first, second, LABELS[kind]) >= MIN_IOU
 
     def test_a_pool_in_the_wall_comes_back_closed(self):
         lipid = _closed(_circle(14, cx=CX + 80, cy=CY))

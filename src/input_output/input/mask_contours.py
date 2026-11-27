@@ -55,17 +55,13 @@ class _Frame:
 
     mask: np.ndarray
     preset: ContourPreset
-    centroid: Point  # of the lumen, which open contours fill outwards from
 
     @property
     def centre(self) -> Point:
-        """Image centre: the apex of every angular sector."""
+        """Image centre (the catheter): the apex of every angular sector, and what open arcs
+        fill outwards from."""
         height, width = self.mask.shape
         return width / 2.0, height / 2.0
-
-    def arc_centre(self, defn: ContourTypeDef) -> Point:
-        """What `defn`'s open arcs fill outwards from, as imgs_masks paints them."""
-        return self.centre if defn.arcs_from_catheter else self.centroid
 
     def region(self, defn: ContourTypeDef) -> np.ndarray:
         return np.isin(self.mask, list(self.preset.mask_labels(defn.type)))
@@ -86,7 +82,7 @@ class _Frame:
 @dataclass
 class _Arc:
     points: list[Point]  # its luminal edge, by increasing angle
-    start: float  # angle of the first point about the arc centre (see _Frame.arc_centre)
+    start: float  # angle of the first point about the image centre
     end: float  # angle of the last
 
 
@@ -97,21 +93,20 @@ def frame_contours(
     handle_radius: float,
 ) -> tuple[dict[str, Contour], Point | None]:
     """The contours of `preset` read off one frame's mask, by type id, and the lumen centroid
-    for open contours (None without a lumen).
+    (None without a lumen).
 
     Every contour gets `n_knots` knots (n_interactive_points, plaques too, so a large one keeps
     its shape). `handle_radius` places angular sector points (only their direction matters).
     """
     for alias, label in label_aliases(preset).items():
         frame_mask = np.where(frame_mask == alias, label, frame_mask)
-    height, width = frame_mask.shape
     lumen = preset[ContourType.LUMEN]
     lumen_part = _largest(_components(np.isin(frame_mask, list(preset.mask_labels(lumen.type))), frame_mask, lumen))
     centroid: Point | None = None
     if lumen_part is not None:
         rows, cols = np.nonzero(lumen_part)
         centroid = (float(cols.mean()), float(rows.mean()))
-    frame = _Frame(frame_mask, preset, centroid or (width / 2.0, height / 2.0))
+    frame = _Frame(frame_mask, preset)
 
     contours: dict[str, Contour] = {}
     for defn in preset.types:
@@ -359,7 +354,7 @@ def _contained_contours(frame: _Frame, defn: ContourTypeDef, n_knots: int) -> Co
     """Each part of a contained type, read as an arc, ring or closed contour (see module docstring)."""
     assert defn.inside is not None
     container = frame.preset[defn.inside]
-    centre = frame.arc_centre(defn)
+    centre = frame.centre
     container_reach = _reach(frame.region(container), centre)
     contour = Contour()
     arcs: list[_Arc] = []

@@ -41,8 +41,6 @@ ANGLE_SHORTCUTS: tuple[tuple[str, str | None], ...] = (('3', 'Ctrl+3'), ('B', 'C
 
 _ID_PATTERN = re.compile(r'^[a-z][a-z0-9_]*$')
 
-MACROPHAGE_ID = 'macrophage'  # the type whose open arcs are read about the catheter
-
 
 class ToolSet(Enum):
     """What a contour type can be drawn with (preset's Tools column).
@@ -84,18 +82,13 @@ class ContourTypeDef:
     layer: int
     # The type this one lies within. Its region is clipped to that type's (and, unless that
     # type is the lumen itself, kept out of the lumen), and an open contour of it is filled
-    # outwards from the arc up to that type's boundary (the arc marks its luminal side).
+    # outwards from the arc up to that type's boundary (the arc marks its luminal side),
+    # along rays from the image centre (the catheter).
     inside: ContourType | None = None
 
     @property
     def is_angle(self) -> bool:
         return self.tools is ToolSet.ANGLE
-
-    @property
-    def arcs_from_catheter(self) -> bool:
-        """Whether its open arcs fill outwards from the image centre (the catheter), not the
-        lumen centroid. Macrophages line the catheter's view, so they are read about it."""
-        return self.type.value == MACROPHAGE_ID
 
     @property
     def appendable(self) -> bool:

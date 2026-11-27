@@ -6,7 +6,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ## [0.21.1] - 2026-11-20
 
 ### Fixed
-- An open macrophage arc is filled outwards from the catheter (image centre) in the exported mask and read back the same way, as it is shown on the frame. Before, the mask and the import used the lumen centroid.
+- Open arcs (calcium, lipid, macrophage, ...) are filled outwards from the catheter (image centre) on the frame, in the exported mask and when a mask is read back. Before, all but macrophage used the lumen centroid, and the mask and the import used it for macrophage too.
 
 ## [0.21.0] - 2026-11-17
 
